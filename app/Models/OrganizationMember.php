@@ -14,6 +14,28 @@ class OrganizationMember extends Model
 
     public const ROLE_OWNER = 'owner';
 
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_MEMBER = 'member';
+
+    public const ROLE_BILLING = 'billing';
+
+    public const ROLE_VIEWER = 'viewer';
+
+    /**
+     * @return list<string>
+     */
+    public static function roles(): array
+    {
+        return [
+            self::ROLE_OWNER,
+            self::ROLE_ADMIN,
+            self::ROLE_MEMBER,
+            self::ROLE_BILLING,
+            self::ROLE_VIEWER,
+        ];
+    }
+
     /**
      * @return BelongsTo<Organization, $this>
      */

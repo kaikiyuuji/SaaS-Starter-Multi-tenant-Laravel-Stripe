@@ -2,6 +2,7 @@
 
 namespace App\Actions\Auth;
 
+use App\Actions\Organizations\AddOrganizationMember;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
@@ -10,6 +11,8 @@ use Illuminate\Support\Str;
 
 class RegisterUserWithOrganization
 {
+    public function __construct(private AddOrganizationMember $addOrganizationMember) {}
+
     /**
      * @param  array{name: string, email: string, password: string, organization_name: string}  $data
      * @return array{0: User, 1: Organization}
@@ -28,11 +31,7 @@ class RegisterUserWithOrganization
                 'slug' => $this->uniqueSlug($data['organization_name']),
             ]);
 
-            OrganizationMember::query()->create([
-                'organization_id' => $organization->id,
-                'user_id' => $user->id,
-                'role' => OrganizationMember::ROLE_OWNER,
-            ]);
+            $this->addOrganizationMember->handle($organization, $user, OrganizationMember::ROLE_OWNER);
 
             return [$user, $organization];
         });
