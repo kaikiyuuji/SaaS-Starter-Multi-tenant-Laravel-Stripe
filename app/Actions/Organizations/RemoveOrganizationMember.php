@@ -6,8 +6,8 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Services\PermissionService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class RemoveOrganizationMember
@@ -16,9 +16,7 @@ class RemoveOrganizationMember
 
     public function handle(User $actor, Organization $organization, User $member): void
     {
-        if (! $actor->canInOrganization('members:remove', $organization)) {
-            throw new HttpException(403);
-        }
+        Gate::forUser($actor)->authorize('members:remove', $organization);
 
         $targetMembership = $this->permissions->membership($member, $organization);
 
@@ -32,7 +30,7 @@ class RemoveOrganizationMember
             $targetMembership->role === OrganizationMember::ROLE_OWNER
             && $actorMembership?->role !== OrganizationMember::ROLE_OWNER
         ) {
-            throw new HttpException(403);
+            abort(403);
         }
 
         $this->guardLastOwner($organization, $targetMembership);
@@ -45,7 +43,7 @@ class RemoveOrganizationMember
         $membership = $this->permissions->membership($user, $organization);
 
         if ($membership === null) {
-            throw new HttpException(403);
+            abort(403);
         }
 
         $this->guardLastOwner($organization, $membership);

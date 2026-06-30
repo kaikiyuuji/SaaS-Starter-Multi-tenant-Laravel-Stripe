@@ -7,7 +7,6 @@ use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Services\PermissionService;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class TransferOrganizationOwnership
@@ -19,7 +18,7 @@ class TransferOrganizationOwnership
         $actorMembership = $this->permissions->membership($actor, $organization);
 
         if ($actorMembership?->role !== OrganizationMember::ROLE_OWNER) {
-            throw new HttpException(403);
+            abort(403);
         }
 
         $newOwnerMembership = $this->permissions->membership($newOwner, $organization);

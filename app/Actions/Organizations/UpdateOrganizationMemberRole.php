@@ -6,8 +6,8 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Services\PermissionService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class UpdateOrganizationMemberRole
@@ -16,9 +16,7 @@ class UpdateOrganizationMemberRole
 
     public function handle(User $actor, Organization $organization, User $member, string $role): OrganizationMember
     {
-        if (! $actor->canInOrganization('members:update', $organization)) {
-            throw new HttpException(403);
-        }
+        Gate::forUser($actor)->authorize('members:update', $organization);
 
         $actorMembership = $this->permissions->membership($actor, $organization);
         $targetMembership = $this->permissions->membership($member, $organization);
@@ -28,14 +26,14 @@ class UpdateOrganizationMemberRole
         }
 
         if ($role === OrganizationMember::ROLE_OWNER && $actorMembership?->role !== OrganizationMember::ROLE_OWNER) {
-            throw new HttpException(403);
+            abort(403);
         }
 
         if (
             $targetMembership->role === OrganizationMember::ROLE_OWNER
             && $actorMembership?->role !== OrganizationMember::ROLE_OWNER
         ) {
-            throw new HttpException(403);
+            abort(403);
         }
 
         if (

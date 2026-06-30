@@ -8,6 +8,19 @@ use App\Models\User;
 
 class PermissionService
 {
+    public const PERMISSIONS = [
+        'organization:update',
+        'organization:delete',
+        'members:view',
+        'members:invite',
+        'members:update',
+        'members:remove',
+        'billing:manage',
+        'projects:create',
+        'projects:update',
+        'projects:delete',
+    ];
+
     private const ROLE_PERMISSIONS = [
         'admin' => [
             'organization:update',
@@ -45,6 +58,14 @@ class PermissionService
         }
 
         return in_array($permission, self::ROLE_PERMISSIONS[$membership->role] ?? [], true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function permissions(): array
+    {
+        return self::PERMISSIONS;
     }
 
     public function membership(User $user, Organization $organization): ?OrganizationMember

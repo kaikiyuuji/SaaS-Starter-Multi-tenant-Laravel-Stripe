@@ -2,7 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Policies\OrganizationInvitationPolicy;
+use App\Policies\OrganizationPolicy;
+use App\Services\PermissionService;
 use App\Services\TenantContext;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::policy(Organization::class, OrganizationPolicy::class);
+        Gate::policy(OrganizationInvitation::class, OrganizationInvitationPolicy::class);
+
+        foreach (PermissionService::permissions() as $permission) {
+            Gate::define($permission, fn ($user, Organization $organization): bool => $user->canInOrganization($permission, $organization));
+        }
     }
 }

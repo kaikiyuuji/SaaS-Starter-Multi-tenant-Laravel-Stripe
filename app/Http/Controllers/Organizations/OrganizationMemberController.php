@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -21,7 +22,7 @@ class OrganizationMemberController extends Controller
 {
     public function index(Request $request, Organization $organization): JsonResponse
     {
-        abort_unless($request->user()->canInOrganization('members:view', $organization), HttpResponse::HTTP_FORBIDDEN);
+        Gate::authorize('viewMembers', $organization);
 
         $members = $organization->users()
             ->select('users.id', 'users.name', 'users.email')
