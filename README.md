@@ -1,58 +1,226 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Multi-Tenant SaaS Starter
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Starter SaaS moderno e enxuto construido com Laravel, Livewire, Cashier Stripe e uma base multi-tenant por organizacao.
 
-## About Laravel
+O objetivo deste projeto e entregar uma base previsivel para produtos B2B com autenticacao, organizacoes, membros, convites, permissoes, billing, webhooks, feature gating, audit logs e testes automatizados dos fluxos criticos.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.3+
+- Laravel 13
+- Livewire 4
+- Tailwind CSS 4 com Vite
+- Laravel Cashier Stripe
+- Pest
+- Banco unico multi-tenant por `organization_id`
+- Filas para emails, webhooks e trabalhos assincronos
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Funcionalidades
 
-## Learning Laravel
+- Registro com criacao automatica de organizacao
+- Login, logout e sessoes autenticadas
+- Dashboard Livewire minimalista
+- Troca de organizacao ativa
+- Membros por organizacao
+- Papeis: `owner`, `admin`, `member`, `billing`, `viewer`
+- Convites com token salvo apenas como hash
+- Policies e Gates nativos do Laravel
+- Billing por organizacao com Stripe Checkout
+- Webhooks Stripe idempotentes
+- Feature gating por plano
+- Audit logs para eventos sensiveis
+- Protecao contra remocao do ultimo owner
+- Testes feature para os principais fluxos
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Modelo multi-tenant
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Tenant = `Organization`.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Usuarios nao pertencem diretamente a um tenant. A relacao acontece por `organization_members`, que conecta usuario, organizacao e papel.
 
-## Agentic Development
+Recursos tenant-aware devem sempre carregar `organization_id` e queries devem filtrar explicitamente pela organizacao ativa ou validada.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Entidades principais:
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```txt
+users
+organizations
+organization_members
+organization_invitations
+subscriptions
+subscription_items
+stripe_webhook_events
+audit_logs
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Fluxos principais
 
-## Contributing
+### Autenticacao
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Ao registrar uma conta, o sistema:
 
-## Code of Conduct
+1. cria o usuario;
+2. cria a organizacao padrao;
+3. adiciona o usuario como `owner`;
+4. define a organizacao ativa na sessao;
+5. redireciona para o dashboard.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Organizacoes e membros
 
-## Security Vulnerabilities
+Owners e admins podem gerenciar membros conforme as permissoes do papel. A regra de ultimo owner impede que uma organizacao fique sem dono.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Convites
 
-## License
+Convites pendentes sao unicos por organizacao e email. O token em texto puro e usado apenas no link enviado por email; no banco fica salvo somente o hash.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Billing
+
+Billing pertence a `Organization`, nao ao usuario. O checkout cria a assinatura no Stripe, mas o acesso premium deve depender do estado sincronizado via webhook.
+
+Planos padrao:
+
+```txt
+free
+starter
+pro
+business
+```
+
+### Feature gating
+
+Features sao resolvidas por `PlanFeatureService`, evitando checks diretos de plano em controllers.
+
+## Instalacao
+
+Clone o projeto e instale as dependencias:
+
+```bash
+composer install
+npm install
+```
+
+Crie o arquivo de ambiente:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Configure o banco em `.env`.  
+
+Depois rode as migrations:
+
+```bash
+php artisan migrate
+```
+
+Compile os assets:
+
+```bash
+npm run build
+```
+
+Suba a aplicacao:
+
+```bash
+php artisan serve
+```
+
+URLs principais:
+
+- `http://127.0.0.1:8000/register`
+- `http://127.0.0.1:8000/login`
+- `http://127.0.0.1:8000/dashboard`
+
+## Desenvolvimento
+
+Para rodar Laravel, fila e Vite juntos:
+
+```bash
+composer run dev
+```
+
+Ou rode os processos separadamente:
+
+```bash
+php artisan serve
+php artisan queue:work
+npm run dev
+```
+
+## Stripe
+
+Configure as variaveis no `.env`:
+
+```env
+STRIPE_KEY=
+STRIPE_SECRET=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_STARTER=price_starter_monthly
+STRIPE_PRICE_PRO=price_pro_monthly
+STRIPE_PRICE_BUSINESS=price_business_monthly
+```
+
+Para desenvolvimento local com Stripe CLI:
+
+```bash
+stripe listen --forward-to http://127.0.0.1:8000/stripe/webhook
+```
+
+Copie o `whsec_...` retornado pelo comando para `STRIPE_WEBHOOK_SECRET`.
+
+Eventos esperados:
+
+```txt
+checkout.session.completed
+customer.subscription.created
+customer.subscription.updated
+customer.subscription.deleted
+invoice.payment_succeeded
+invoice.payment_failed
+```
+
+## Testes
+
+Rode a suite completa:
+
+```bash
+php artisan test
+```
+
+Validacoes uteis antes de abrir um PR:
+
+```bash
+composer validate --no-check-publish
+npm run build
+php artisan test
+```
+
+## Estrutura
+
+```txt
+app/
+  Actions/
+    Auth/
+    Billing/
+    Invitations/
+    Organizations/
+  Http/
+    Controllers/
+    Middleware/
+    Requests/
+  Models/
+  Policies/
+  Services/
+resources/
+  views/
+    auth/
+    components/
+    dashboard.blade.php
+tests/
+  Feature/
+```
+
+## Licenca
+
+Este projeto usa a licenca MIT.

@@ -5,6 +5,7 @@ namespace App\Actions\Invitations;
 use App\Actions\Organizations\AddOrganizationMember;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -12,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class AcceptOrganizationInvitation
 {
-    public function __construct(private AddOrganizationMember $addOrganizationMember) {}
+    public function __construct(
+        private AddOrganizationMember $addOrganizationMember,
+        private AuditLogger $audit,
+    ) {}
 
     public function handle(User $user, OrganizationInvitation $invitation, string $token): void
     {
@@ -25,6 +29,11 @@ class AcceptOrganizationInvitation
                 'status' => OrganizationInvitation::STATUS_ACCEPTED,
                 'pending_marker' => null,
                 'accepted_at' => now(),
+            ]);
+
+            $this->audit->log('invitations.accepted', $invitation->organization, $user, $invitation, [
+                'email' => $invitation->email,
+                'role' => $invitation->role,
             ]);
         });
     }

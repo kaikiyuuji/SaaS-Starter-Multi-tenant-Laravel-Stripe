@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Billing;
 use App\Actions\Billing\CreateSubscriptionCheckout;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +16,8 @@ class BillingController extends Controller
     public function checkout(
         Request $request,
         Organization $organization,
-        CreateSubscriptionCheckout $createSubscriptionCheckout
+        CreateSubscriptionCheckout $createSubscriptionCheckout,
+        AuditLogger $audit,
     ): RedirectResponse {
         Gate::authorize('billing:manage', $organization);
 
@@ -28,6 +30,12 @@ class BillingController extends Controller
             'plan' => ['required', 'string', Rule::in($purchasablePlans)],
         ]);
 
-        return redirect()->away($createSubscriptionCheckout->handle($organization, $validated['plan']));
+        $checkoutUrl = $createSubscriptionCheckout->handle($organization, $validated['plan']);
+
+        $audit->log('billing.checkout_created', $organization, $request->user(), null, [
+            'plan' => $validated['plan'],
+        ], $request);
+
+        return redirect()->away($checkoutUrl);
     }
 }

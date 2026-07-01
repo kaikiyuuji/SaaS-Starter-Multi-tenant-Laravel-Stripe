@@ -3,11 +3,14 @@
 namespace App\Actions\Billing;
 
 use App\Models\Organization;
+use App\Services\AuditLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class SyncOrganizationSubscription
 {
+    public function __construct(private AuditLogger $audit) {}
+
     public function handle(array $stripeSubscription): void
     {
         $customerId = $stripeSubscription['customer'] ?? null;
@@ -71,6 +74,12 @@ class SyncOrganizationSubscription
                 ],
             );
         }
+
+        $this->audit->log('billing.subscription_synced', $organization, null, null, [
+            'stripe_subscription_id' => $stripeSubscriptionId,
+            'stripe_status' => $status,
+            'stripe_price' => is_string($priceId) ? $priceId : null,
+        ]);
     }
 
     private function endsAt(array $stripeSubscription): ?Carbon

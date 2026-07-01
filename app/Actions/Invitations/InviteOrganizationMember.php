@@ -6,12 +6,15 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class InviteOrganizationMember
 {
+    public function __construct(private AuditLogger $audit) {}
+
     public function handle(User $inviter, Organization $organization, string $email, string $role): OrganizationInvitation
     {
         $token = Str::random(64);
@@ -30,6 +33,11 @@ class InviteOrganizationMember
 
         Notification::route('mail', $invitation->email)
             ->notify(new OrganizationInvitationNotification($invitation, $token));
+
+        $this->audit->log('invitations.created', $organization, $inviter, $invitation, [
+            'email' => $invitation->email,
+            'role' => $role,
+        ]);
 
         return $invitation;
     }

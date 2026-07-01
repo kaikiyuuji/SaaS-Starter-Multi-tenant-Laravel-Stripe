@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFeatureIsAllowed;
 use App\Http\Middleware\ResolveActiveOrganization;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
+            'feature' => EnsureFeatureIsAllowed::class,
             'tenant' => ResolveActiveOrganization::class,
         ]);
         $middleware->validateCsrfTokens(except: [
