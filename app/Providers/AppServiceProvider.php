@@ -10,6 +10,7 @@ use App\Services\PermissionService;
 use App\Services\TenantContext;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+
+        Cashier::ignoreRoutes();
+        Cashier::useCustomerModel(Organization::class);
     }
 
     /**
